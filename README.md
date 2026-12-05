@@ -2,9 +2,9 @@
 
 Explorador da rede Solana em tempo real: TPS, épocas e slots ao vivo, com análise de qualquer conta ou transação em devnet e mainnet.
 
-**Demo:** <URL-DEMO> · **API:** <URL-API>
+**Demo:** [solscope-solana-explorer.vercel.app](https://solscope-solana-explorer.vercel.app) · **API:** [solscope-api-qd5j.onrender.com](https://solscope-api-qd5j.onrender.com)
 
-[![CI](https://github.com/<USUARIO>/solscope-solana-explorer/actions/workflows/ci.yml/badge.svg)](https://github.com/<USUARIO>/solscope-solana-explorer/actions/workflows/ci.yml)
+[![CI](https://github.com/FernandoMachadoo/solscope-solana-explorer/actions/workflows/ci.yml/badge.svg)](https://github.com/FernandoMachadoo/solscope-solana-explorer/actions/workflows/ci.yml)
 [![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue.svg)](LICENSE)
 
 ![Página inicial com o globo animado e os dados ao vivo da rede](docs/home.png)
@@ -69,7 +69,7 @@ render.yaml Blueprint de deploy da API no Render
 **Pré-requisitos:** Node.js `^22.22.3` ou `>=24.15` (o frontend exige uma dessas versões; a API roda em Node 22 ou superior) e acesso à internet, porque os dados vêm da rede Solana real.
 
 ```bash
-git clone https://github.com/<USUARIO>/solscope-solana-explorer.git
+git clone https://github.com/FernandoMachadoo/solscope-solana-explorer.git
 cd solscope-solana-explorer
 ```
 

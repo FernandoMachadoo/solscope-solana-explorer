@@ -61,7 +61,7 @@ test('a CSP não libera script arbitrário nem origens de desenvolvimento', () =
   for (const unsafe of ["'unsafe-inline'", "'unsafe-eval'", '*', 'https:', 'data:']) {
     assert.ok(!scripts.includes(unsafe), unsafe);
   }
-  assert.deepEqual(csp.get('connect-src'), ["'self'", 'https://*.onrender.com']);
+  assert.deepEqual(csp.get('connect-src'), ["'self'", 'https://solscope-api-qd5j.onrender.com']);
   assert.deepEqual(csp.get('object-src'), ["'none'"]);
   assert.deepEqual(csp.get('frame-ancestors'), ["'none'"]);
   assert.doesNotMatch(headers.get('Content-Security-Policy'), /localhost|127\.0\.0\.1/);
