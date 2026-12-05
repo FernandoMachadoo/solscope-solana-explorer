@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>SolScope</title>
+    <base href="/" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Explorador da rede Solana em tempo real: TPS, épocas, contas e transações."
+    />
+    <meta name="theme-color" content="#06070b" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="SolScope" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:title" content="SolScope · Explorador da rede Solana" />
+    <meta
+      property="og:description"
+      content="TPS, épocas, contas e transações da Solana ao vivo, em devnet e mainnet."
+    />
+    <meta property="og:image" content="/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="SolScope: a rede Solana em tempo real" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script>
+      // Pinta o tema antes do primeiro quadro, para a página não piscar
+      (function () {
+        var saved = null;
+        try {
+          saved = localStorage.getItem('solscope.theme');
+        } catch (error) {}
+        if (saved !== 'light' && saved !== 'dark') {
+          saved = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+        }
+        document.documentElement.dataset.theme = saved;
+        if (saved === 'light') {
+          document.querySelector('meta[name="theme-color"]').content = '#f6f8fb';
+        }
+      })();
+    </script>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <app-root></app-root>
+  </body>
+</html>

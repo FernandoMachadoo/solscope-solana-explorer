@@ -1,0 +1,320 @@
+<div class="page">
+  <header class="head reveal">
+    <app-identicon [value]="address()" [size]="52" />
+    <div class="head__text">
+      <p class="muted eyebrow">
+        @if (overview(); as account) {
+          {{ account.executable ? 'Programa' : account.exists ? 'Conta' : 'Sem atividade' }}
+        } @else {
+          Conta
+        }
+        <span aria-hidden="true" class="sep">·</span>
+        {{ clusters.current() === 'devnet' ? 'Devnet' : 'Mainnet' }}
+      </p>
+      <h1 class="mono">{{ address() }}</h1>
+    </div>
+    <app-copy-button [value]="address()" what="endereço" />
+  </header>
+
+  <p class="sr-only announcement" role="status">{{ announcement() }}</p>
+
+  @if (invalid()) {
+    <div class="notice block" role="alert">
+      <span>Endereço inválido. Confira o link ou faça uma nova busca.</span>
+      <a class="btn" routerLink="/">Ir para o início</a>
+    </div>
+  }
+
+  @if (overviewError(); as message) {
+    <div class="notice block" role="alert">
+      <span>{{ message }}</span>
+      <button type="button" class="btn" (click)="reloadOverview()">Tentar novamente</button>
+    </div>
+  }
+
+  @if (!invalid()) {
+    <section class="summary" aria-label="Resumo" [attr.aria-busy]="loadingOverview()">
+      <h2 class="sr-only">Resumo</h2>
+      @if (overview(); as account) {
+        <div class="panel balance reveal">
+          <span class="muted">Saldo</span>
+          <strong [appCountUp]="account.balanceSol" [format]="formatSol"></strong>
+        </div>
+        <div class="panel figure reveal" style="--i: 1">
+          <span class="muted">Recebido</span>
+          <strong>{{ totalsUnknown() ? '—' : formatSol(totals().received) }}</strong>
+          <small class="muted">{{ receivedNote() }}</small>
+        </div>
+        <div class="panel figure reveal" style="--i: 2">
+          <span class="muted">Enviado</span>
+          <strong>{{ totalsUnknown() ? '—' : formatSol(totals().sent) }}</strong>
+          <small class="muted"
+            >Taxas dessas transações: {{ totalsUnknown() ? '—' : formatSol(totals().fees) }}</small
+          >
+        </div>
+        <div class="panel figure reveal" style="--i: 3">
+          <span class="muted">Tokens</span>
+          <strong>{{ tokenSummary() }}</strong>
+          <small class="muted">Tokens SPL nesta conta</small>
+        </div>
+      } @else if (loadingOverview()) {
+        @for (index of [0, 1, 2, 3]; track index) {
+          <div class="skeleton summary-skeleton"></div>
+        }
+      }
+    </section>
+
+    @if (flow().length || programs().length) {
+      <section class="insights">
+        @if (flow().length) {
+          <div class="panel reveal">
+            <div class="panel-head">
+              <h2 class="panel-title">Fluxo de saldo</h2>
+              <ul class="legend">
+                <li><span class="swatch swatch--in"></span>Entradas</li>
+                <li><span class="swatch swatch--out"></span>Saídas</li>
+              </ul>
+            </div>
+            <div
+              class="flow"
+              role="group"
+              aria-label="Entradas e saídas de saldo por transação, em ordem cronológica. Use as setas para percorrer."
+            >
+              @for (bar of flow(); track bar.signature; let index = $index) {
+                <a
+                  class="flow__bar"
+                  [attr.tabindex]="index === activeBar() ? 0 : -1"
+                  (focus)="activeBar.set(index)"
+                  (keydown)="moveBar($event)"
+                  [routerLink]="['/tx', bar.signature]"
+                  [title]="bar.changeSol | sol: true"
+                  [attr.aria-label]="
+                    (bar.direction === 'in' ? 'Entrada de ' : 'Saída de ') +
+                    (bar.changeSol | sol: true) +
+                    ', transação ' +
+                    (bar.signature | shorten: 6)
+                  "
+                >
+                  <span class="flow__half">
+                    @if (bar.direction === 'in') {
+                      <i
+                        class="flow__fill flow__fill--in"
+                        [style.height.%]="bar.height"
+                        [style.--i]="index"
+                      ></i>
+                    }
+                  </span>
+                  <span class="flow__half flow__half--down">
+                    @if (bar.direction === 'out') {
+                      <i
+                        class="flow__fill flow__fill--out"
+                        [style.height.%]="bar.height"
+                        [style.--i]="index"
+                      ></i>
+                    }
+                  </span>
+                </a>
+              }
+            </div>
+          </div>
+        }
+
+        @if (programs().length) {
+          <div class="panel reveal" style="--i: 1">
+            <div class="panel-head">
+              <h2 class="panel-title">Programas mais usados</h2>
+            </div>
+            <ul class="ranks">
+              @for (program of programs(); track program.full; let index = $index) {
+                <li>
+                  <div class="ranks__row">
+                    <span class="mono" [title]="program.full">{{ program.name }}</span>
+                    <span class="muted">{{ program.count }}</span>
+                  </div>
+                  <div class="ranks__track">
+                    <i [style.width.%]="program.width" [style.--i]="index"></i>
+                  </div>
+                </li>
+              }
+            </ul>
+          </div>
+        }
+      </section>
+    }
+
+    @if (overview(); as account) {
+      @if (account.tokens.length || account.tokensUnavailable) {
+        <section class="panel block reveal tokens-panel">
+          <div class="panel-head">
+            <h2 class="panel-title tokens-title">Tokens SPL</h2>
+            @if (account.tokensTruncated) {
+              <span class="muted small">
+                Mostrando os {{ account.tokens.length }} maiores de
+                {{ account.tokenCount?.toLocaleString('pt-BR') }}
+              </span>
+            } @else if (account.tokens.length > tokensInView) {
+              <span class="muted small">{{ account.tokens.length }} tokens</span>
+            }
+          </div>
+          @if (account.tokensUnavailable) {
+            <div class="history-error">
+              <span role="alert">
+                {{
+                  account.tokens.length
+                    ? 'A rede não respondeu por completo: a lista de tokens pode estar incompleta.'
+                    : 'Tokens indisponíveis no momento. Isso não significa que a conta não tenha nenhum.'
+                }}
+              </span>
+              <button
+                type="button"
+                class="btn"
+                [attr.aria-disabled]="refreshingOverview() || null"
+                (click)="reloadOverview()"
+              >
+                {{ refreshingOverview() ? 'Tentando…' : 'Tentar novamente' }}
+              </button>
+            </div>
+          }
+          <ul class="tokens" tabindex="0" aria-label="Lista de tokens">
+            @for (token of account.tokens; track token.mint) {
+              <li>
+                <app-identicon [value]="token.mint" [size]="26" />
+                <span class="mono muted mint">{{ token.mint | shorten: 6 }}</span>
+                <span class="mono amount">{{ token.amount | number: '1.0-6' }}</span>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    }
+
+    <section class="panel block reveal" style="--i: 1">
+      <div class="panel-head">
+        <div class="history-head">
+          <h2 class="panel-title history-title">Histórico de transações</h2>
+          @if (historyLoaded()) {
+            <span class="muted small"
+              >{{ totals().count }} carregadas, {{ totals().failed }} com falha</span
+            >
+          }
+        </div>
+        <div class="segmented" role="group" aria-label="Filtrar transações">
+          @for (option of filters; track option.value) {
+            <button
+              type="button"
+              [class.active]="filter() === option.value"
+              [attr.aria-pressed]="filter() === option.value"
+              (click)="filter.set(option.value)"
+            >
+              {{ option.label }}
+            </button>
+          }
+        </div>
+      </div>
+
+      @if (historyError(); as message) {
+        <div class="history-error" role="alert">
+          <span>{{ message }}</span>
+          <button type="button" class="btn" (click)="loadHistoryPage()">Tentar novamente</button>
+        </div>
+      }
+
+      @if (hasPartialRows()) {
+        <p class="partial-note muted">
+          A rede limitou as consultas: algumas linhas estão sem variação de saldo, programas e taxa,
+          e ficam fora dos totais. Abra a transação para ver os detalhes.
+        </p>
+      }
+
+      @if (visible().length) {
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Tabela de transações">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Assinatura</th>
+                <th scope="col" class="col-when">Quando</th>
+                <th scope="col" class="col-programs">Programas</th>
+                <th scope="col" class="right">Variação</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (tx of visible(); track tx.signature; let index = $index) {
+                <tr class="row" [style.--i]="index">
+                  <td>
+                    <a class="mono" [routerLink]="['/tx', tx.signature]">{{
+                      tx.signature | shorten: 8
+                    }}</a>
+                    <br class="when-break" />
+                    <small class="when muted">{{ relative(tx.blockTime) }}</small>
+                    @if (!tx.success) {
+                      <span class="failed">falhou</span>
+                    }
+                  </td>
+                  <td class="muted col-when">
+                    @if (tx.blockTime) {
+                      @let date = tx.blockTime * 1000 | date: 'dd/MM/yyyy HH:mm:ss';
+                      <time
+                        [attr.datetime]="tx.blockTime * 1000 | date: 'yyyy-MM-ddTHH:mm:ssZZZZZ'"
+                        [title]="date"
+                        >{{ relative(tx.blockTime) }}<span class="sr-only">, {{ date }}</span></time
+                      >
+                    } @else {
+                      —
+                    }
+                  </td>
+                  <td class="muted programs col-programs" [title]="tx.programs.join(', ')">
+                    @for (program of tx.programs; track $index) {
+                      @let name = program | programName;
+                      <span [class.mono]="name !== program" [title]="program">{{ name }}</span
+                      >{{ $last ? '' : ', ' }}
+                    } @empty {
+                      @if (tx.partial) {
+                        <span class="no-detail">sem detalhe</span>
+                      } @else {
+                        —
+                      }
+                    }
+                  </td>
+                  <td
+                    class="right mono"
+                    [class.in]="tx.direction === 'in'"
+                    [class.out]="tx.direction === 'out'"
+                  >
+                    {{ tx.direction === 'none' ? '—' : (tx.changeSol | sol: true) }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else if (loadingHistory()) {
+        <div class="rows-skeleton" aria-busy="true">
+          @for (index of [0, 1, 2, 3, 4]; track index) {
+            <div class="skeleton"></div>
+          }
+        </div>
+      } @else if (!historyError()) {
+        <p class="empty muted">
+          {{
+            transactions().length
+              ? 'Nenhuma transação com esse filtro.'
+              : 'Nenhuma transação encontrada nesta rede.'
+          }}
+        </p>
+      }
+
+      @if (nextBefore()) {
+        <div class="more">
+          <button
+            type="button"
+            class="btn"
+            [attr.aria-disabled]="loadingMore() || null"
+            (click)="loadHistoryPage()"
+          >
+            {{ loadingMore() ? 'Carregando…' : 'Carregar mais' }}
+          </button>
+        </div>
+      }
+    </section>
+  }
+</div>

@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: solscope-api
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 22.22.0
+      - key: CORS_ORIGINS
+        sync: false
+      # Opcionais: deixe em branco para usar as RPCs públicas
+      - key: RPC_URL_DEVNET
+        sync: false
+      - key: RPC_URL_MAINNET
+        sync: false

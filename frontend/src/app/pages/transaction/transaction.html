@@ -1,0 +1,183 @@
+<div class="page">
+  <header class="head reveal">
+    <div class="head__row">
+      <h1>Transação</h1>
+      @if (tx(); as detail) {
+        <span
+          class="status"
+          [class.status--ok]="detail.success"
+          [class.status--fail]="!detail.success"
+        >
+          <span class="dot"></span>{{ detail.success ? 'Confirmada' : 'Falhou' }}
+        </span>
+      }
+    </div>
+    <p class="signature mono">
+      <span>{{ signature() }}</span>
+      <app-copy-button [value]="signature()" what="assinatura" />
+    </p>
+  </header>
+
+  <p class="sr-only announcement" role="status">{{ announcement() }}</p>
+
+  @if (invalid()) {
+    <div class="notice" role="alert">
+      <span>Assinatura de transação inválida. Confira o link ou faça uma nova busca.</span>
+      <a class="btn" routerLink="/">Ir para o início</a>
+    </div>
+  }
+
+  @if (error(); as message) {
+    <div class="notice" role="alert">
+      <span>{{ message }}</span>
+      <span class="notice__actions">
+        <button type="button" class="btn" (click)="retry()">Tentar novamente</button>
+        <a class="btn" routerLink="/">Ir para o início</a>
+      </span>
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="skeleton-stack" aria-busy="true">
+      <div class="skeleton"></div>
+      <div class="skeleton tall"></div>
+    </div>
+  }
+
+  @if (tx(); as detail) {
+    <section class="facts">
+      <h2 class="sr-only">Resumo</h2>
+      <div class="panel reveal">
+        <span class="muted">Data</span>
+        <strong>
+          @if (detail.blockTime) {
+            <time [attr.datetime]="detail.blockTime * 1000 | date: 'yyyy-MM-ddTHH:mm:ssZZZZZ'">{{
+              detail.blockTime * 1000 | date: 'dd/MM/yyyy HH:mm:ss'
+            }}</time>
+          } @else {
+            —
+          }
+        </strong>
+      </div>
+      <div class="panel reveal" style="--i: 1">
+        <span class="muted">Slot</span>
+        <strong class="mono">{{ detail.slot | number }}</strong>
+      </div>
+      <div class="panel reveal" style="--i: 2">
+        <span class="muted">Taxa</span>
+        <strong class="mono">{{ detail.feeSol | sol }}</strong>
+      </div>
+      <div class="panel reveal" style="--i: 3">
+        <span class="muted">Instruções</span>
+        <strong>{{ detail.instructions.length }}</strong>
+      </div>
+    </section>
+
+    @if (detail.error) {
+      <p class="notice block mono" role="alert">{{ detail.error }}</p>
+    }
+
+    @if (detail.balanceChanges.length) {
+      <section class="panel block reveal" style="--i: 1">
+        <div class="panel-head">
+          <h2 class="panel-title">Fluxo de saldo</h2>
+        </div>
+        <div class="flow">
+          <div class="flow__side">
+            <p class="muted flow__label">Saiu de</p>
+            @for (change of senders(); track change.address) {
+              <a class="party" [routerLink]="['/conta', change.address]">
+                <app-identicon [value]="change.address" [size]="30" />
+                <span class="party__text">
+                  <span class="mono">{{ change.address | shorten: 6 }}</span>
+                  @if (change.signer) {
+                    <small class="muted">assinante</small>
+                  }
+                </span>
+                <span class="mono out">{{ change.changeSol | sol: true }}</span>
+              </a>
+            } @empty {
+              <p class="muted none">Nenhuma conta enviou SOL</p>
+            }
+          </div>
+
+          <div class="flow__link" aria-hidden="true">
+            @if (receivers().length) {
+              <span class="flow__beam"></span>
+            }
+          </div>
+
+          <div class="flow__side">
+            <p class="muted flow__label">Chegou em</p>
+            @for (change of receivers(); track change.address) {
+              <a class="party" [routerLink]="['/conta', change.address]">
+                <app-identicon [value]="change.address" [size]="30" />
+                <span class="party__text">
+                  <span class="mono">{{ change.address | shorten: 6 }}</span>
+                  @if (change.signer) {
+                    <small class="muted">assinante</small>
+                  }
+                </span>
+                <span class="mono in">{{ change.changeSol | sol: true }}</span>
+              </a>
+            } @empty {
+              <p class="muted none">
+                {{ onlyFee() ? 'Só a taxa de rede foi debitada' : 'Nenhuma conta recebeu SOL' }}
+              </p>
+            }
+          </div>
+        </div>
+      </section>
+    }
+
+    <section class="columns">
+      <div class="panel reveal" style="--i: 2">
+        <div class="panel-head">
+          <h2 class="panel-title">Instruções</h2>
+        </div>
+        <ol class="steps">
+          @for (instruction of detail.instructions; track $index) {
+            <li>
+              <span class="steps__index mono">{{ $index + 1 }}</span>
+              <span class="steps__body">
+                @let name = instruction.program | programName;
+                @if (name === instruction.program) {
+                  <span class="program">{{ name }}</span>
+                } @else {
+                  <a
+                    class="program mono"
+                    [routerLink]="['/conta', instruction.program]"
+                    [title]="instruction.program"
+                    >{{ name }}</a
+                  >
+                }
+                <small class="muted">{{ instruction.type ?? 'não decodificada' }}</small>
+              </span>
+            </li>
+          }
+        </ol>
+      </div>
+
+      @if (logs().length) {
+        <div class="panel terminal reveal" style="--i: 3">
+          <div class="panel-head">
+            <h2 class="panel-title">Logs do programa</h2>
+            <span class="muted small">
+              {{ logs().length }} linhas
+              @if (detail.logsTruncated) {
+                · resumidos: a API cortou parte dos logs
+              }
+            </span>
+          </div>
+          <pre
+            class="mono"
+            tabindex="0"
+            role="region"
+            aria-label="Logs do programa"
+          ><code>@for (line of logs(); track $index) {<span class="line" [class]="'line--' + line.kind">{{ line.text }}</span>
+}</code></pre>
+        </div>
+      }
+    </section>
+  }
+</div>

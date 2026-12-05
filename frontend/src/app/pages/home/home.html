@@ -1,0 +1,254 @@
+<section class="hero">
+  <div class="hero__glow" aria-hidden="true"></div>
+  <div class="hero__globe">
+    <app-globe [tps]="network.stats()?.tps ?? 0" />
+  </div>
+
+  <div class="hero__copy">
+    <p class="badge reveal">
+      @if (network.stats(); as stats) {
+        @if (network.stale()) {
+          {{ clusterLabel() }} · dados desatualizados
+        } @else if (motion.paused()) {
+          {{ clusterLabel() }} · atualização pausada
+        } @else {
+          <span class="pulse"></span>
+          {{ clusterLabel() }} ao vivo&ngsp;<span aria-hidden="true" class="sep">·</span>&ngsp;<span
+            class="mono"
+            >{{ stats.tps.toLocaleString('pt-BR') }} TPS</span
+          >
+        }
+      } @else if (network.unavailable()) {
+        {{ clusterLabel() }} indisponível
+      } @else {
+        <span class="pulse"></span>
+        Conectando à {{ clusterLabel() }}…
+      }
+    </p>
+
+    <h1 class="reveal" style="--i: 1">
+      A rede Solana,<br /><span class="grad">em tempo real.</span>
+    </h1>
+    <p class="lead reveal" style="--i: 2">
+      Acompanhe a rede bloco a bloco e entenda qualquer conta ou transação em segundos.
+    </p>
+
+    <form class="search reveal" style="--i: 3" (submit)="$event.preventDefault(); search(field)">
+      <svg
+        width="17"
+        height="17"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        aria-hidden="true"
+      >
+        <circle cx="11" cy="11" r="7" />
+        <path d="m20 20-3.5-3.5" />
+      </svg>
+      <input
+        #field
+        class="mono"
+        type="search"
+        placeholder="Endereço ou transação"
+        aria-label="Endereço ou assinatura de transação"
+        autocomplete="off"
+        spellcheck="false"
+        [ngModel]="query()"
+        (ngModelChange)="edit($event)"
+        name="query"
+        [attr.aria-invalid]="error() ? 'true' : null"
+        [attr.aria-describedby]="error() ? 'home-search-error' : null"
+      />
+      <button type="submit" class="btn btn--primary">Buscar</button>
+    </form>
+
+    <!-- A região fica; o texto é recriado a cada envio para ser anunciado de novo -->
+    <div role="alert">
+      @for (attempt of [attempts()]; track attempt) {
+        @if (error(); as message) {
+          <p class="error" id="home-search-error">{{ message }}</p>
+        }
+      }
+    </div>
+
+    <div class="chips reveal" style="--i: 4">
+      <span class="muted">Experimente:</span>
+      @for (example of examples(); track example.address) {
+        <a class="chip" [routerLink]="['/conta', example.address]">
+          <app-identicon [value]="example.address" [size]="18" />
+          {{ example.label }}
+        </a>
+      }
+    </div>
+
+    <app-demo-transaction class="hero__demo reveal" style="--i: 5" />
+  </div>
+</section>
+
+<div class="page page--tight">
+  @if (network.unavailable() || network.stale()) {
+    <div class="notice network-notice">
+      <span role="alert">
+        {{ network.error() ?? 'A rede está sem responder.' }}
+        @if (network.stats()) {
+          Os números abaixo são da última resposta recebida.
+        }
+      </span>
+      <button type="button" class="btn" [attr.aria-disabled]="retrying() || null" (click)="retry()">
+        {{ retrying() ? 'Tentando…' : 'Tentar novamente' }}
+      </button>
+    </div>
+  }
+
+  <h2 class="sr-only">Rede ao vivo</h2>
+  <section class="stats" [attr.aria-busy]="!network.stats() && !network.unavailable()">
+    @if (network.stats(); as stats) {
+      <div class="panel stat reveal">
+        <span class="muted">Transações por segundo</span>
+        <strong [appCountUp]="stats.tps"></strong>
+        <small class="muted">Pico recente de {{ stats.tpsPeak.toLocaleString('pt-BR') }}</small>
+      </div>
+      <div class="panel stat reveal" style="--i: 1">
+        <span class="muted">Slot atual</span>
+        <strong class="tabular">{{ network.liveSlot().toLocaleString('pt-BR') }}</strong>
+        <small class="muted">
+          {{
+            network.stale()
+              ? 'Último valor conhecido'
+              : motion.paused()
+                ? 'Atualização pausada'
+                : 'Avança a cada ' + stats.slotMs + ' ms'
+          }}
+        </small>
+      </div>
+      <div class="panel stat reveal" style="--i: 2">
+        <span class="muted">Tempo de slot</span>
+        <strong [appCountUp]="stats.slotMs" [format]="formatMs"></strong>
+        <small class="muted">Média das últimas amostras</small>
+      </div>
+      <div class="panel stat reveal" style="--i: 3">
+        <span class="muted">Altura do bloco</span>
+        <strong [appCountUp]="stats.blockHeight ?? 0"></strong>
+        <small class="muted">Blocos confirmados</small>
+      </div>
+    } @else if (!network.unavailable()) {
+      @for (index of [0, 1, 2, 3]; track index) {
+        <div class="skeleton stat-skeleton"></div>
+      }
+    }
+  </section>
+
+  <section class="live-grid">
+    <div class="panel chart-panel reveal">
+      <div class="panel-head">
+        <h2 class="panel-title">Transações por segundo</h2>
+        <span class="muted small">
+          {{
+            network.stale()
+              ? 'Dados desatualizados'
+              : motion.paused()
+                ? 'Atualização pausada'
+                : 'Amostras da rede, atualizadas a cada 8 segundos'
+          }}
+        </span>
+      </div>
+      <div class="chart-body">
+        @if (network.stats(); as stats) {
+          <app-tps-chart [series]="stats.series" [stale]="network.stale() || motion.paused()" />
+        } @else if (network.unavailable()) {
+          <p class="muted empty">Gráfico indisponível no momento.</p>
+        } @else {
+          <div class="skeleton chart-skeleton"></div>
+        }
+      </div>
+    </div>
+
+    <div class="panel epoch reveal" style="--i: 1">
+      <div class="panel-head">
+        <h2 class="panel-title">Época</h2>
+        @if (network.stats(); as stats) {
+          <span class="mono muted small">#{{ stats.epoch.toLocaleString('pt-BR') }}</span>
+        }
+      </div>
+      @if (network.stats(); as stats) {
+        <div class="epoch__body">
+          <div class="ring">
+            <svg viewBox="0 0 128 128" aria-hidden="true">
+              <circle
+                cx="64"
+                cy="64"
+                [attr.r]="ringRadius"
+                fill="none"
+                stroke="var(--grid)"
+                stroke-width="9"
+              />
+              <circle
+                class="ring__value"
+                cx="64"
+                cy="64"
+                [attr.r]="ringRadius"
+                fill="none"
+                stroke="url(#ring-gradient)"
+                stroke-width="9"
+                stroke-linecap="round"
+                [attr.stroke-dasharray]="ringLength"
+                [style.stroke-dashoffset]="ringOffset()"
+              />
+              <defs>
+                <linearGradient id="ring-gradient" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" style="stop-color: var(--accent)" />
+                  <stop offset="1" style="stop-color: var(--violet)" />
+                </linearGradient>
+              </defs>
+            </svg>
+            <strong [appCountUp]="stats.epochProgressPct" [format]="formatPercent"></strong>
+            <span class="sr-only">da época concluída</span>
+          </div>
+          <dl>
+            <div>
+              <dt class="muted">Tempo restante</dt>
+              <dd>{{ epochLeft() }}</dd>
+            </div>
+            <div>
+              <dt class="muted">Slots na época</dt>
+              <dd class="mono">
+                {{ stats.slotIndex.toLocaleString('pt-BR') }} de
+                {{ stats.slotsInEpoch.toLocaleString('pt-BR') }}
+              </dd>
+            </div>
+          </dl>
+        </div>
+      } @else if (network.unavailable()) {
+        <p class="muted small unavailable">Dados da época indisponíveis no momento.</p>
+      } @else {
+        <div class="skeleton epoch-skeleton"></div>
+      }
+    </div>
+  </section>
+
+  @if (recent.items().length) {
+    <section class="recent reveal">
+      <h2 class="panel-title">Buscas recentes</h2>
+      <div class="recent__list">
+        @for (address of recent.items(); track address) {
+          <a class="chip" [routerLink]="['/conta', address]">
+            <app-identicon [value]="address" [size]="18" />
+            <span class="mono">{{ address | shorten }}</span>
+          </a>
+        }
+      </div>
+    </section>
+  }
+
+  <section class="features">
+    <h2 class="sr-only">Recursos</h2>
+    @for (feature of features; track feature.title; let index = $index) {
+      <article class="panel feature reveal" [style.--i]="index">
+        <h3>{{ feature.title }}</h3>
+        <p class="muted">{{ feature.text }}</p>
+      </article>
+    }
+  </section>
+</div>

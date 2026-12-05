@@ -1,0 +1,206 @@
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: var(--topbar-bg);
+  border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(16px) saturate(140%);
+
+  &__inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+    width: min(1180px, 100%);
+    margin: 0 auto;
+    padding: 10px 24px;
+  }
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+
+  &:hover {
+    color: var(--text);
+  }
+}
+
+.search-trigger {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  max-width: 340px;
+  padding: 7px 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text-muted);
+  font-size: 14px;
+  cursor: pointer;
+  transition: border-color 140ms ease;
+
+  &:hover {
+    border-color: var(--border-strong);
+  }
+
+  &__label {
+    flex: 1;
+    overflow: hidden;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.live {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 6px;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.icon-toggle {
+  align-self: stretch;
+  padding: 6px 10px;
+}
+
+// A barra está sempre à vista: focar um controle dela não deve rolar a página
+.topbar * {
+  scroll-margin-top: calc(-1 * var(--topbar-height, 0px) - 8px);
+}
+
+.skip-link {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 60;
+  padding: 8px 14px;
+  background: var(--accent);
+  border-radius: 10px;
+  color: var(--on-accent);
+  transform: translateY(-200%);
+
+  &:focus {
+    color: var(--on-accent);
+    transform: none;
+  }
+}
+
+.wallet {
+  padding: 5px 10px 5px 6px;
+}
+
+.wallet-error {
+  width: min(1180px, 100%);
+  margin: 16px auto 0;
+  padding: 0 24px;
+}
+
+main {
+  min-height: calc(100vh - 130px);
+
+  // Recebe foco só pelo link de pular
+  &:focus {
+    outline: none;
+  }
+}
+
+.footer {
+  border-top: 1px solid var(--border);
+
+  &__inner {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px 16px;
+    width: min(1180px, 100%);
+    margin: 0 auto;
+    padding: 18px 24px;
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 760px) {
+  .topbar__inner {
+    padding: 10px 16px;
+  }
+
+  // A busca fica ao lado da marca, na mesma ordem em que o Tab a alcança
+  .search-trigger {
+    flex: 1 1 140px;
+    max-width: none;
+
+    .kbd {
+      display: none;
+    }
+  }
+
+  .live {
+    display: none;
+  }
+
+  .footer__inner {
+    padding: 16px;
+  }
+}
+
+// Em telas estreitas as ações cabem numa linha só
+@media (max-width: 420px) {
+  .actions .btn {
+    padding-inline: 9px;
+    font-size: 13px;
+  }
+
+  .actions {
+    gap: 4px;
+  }
+
+  .actions .segmented button {
+    padding-inline: 7px;
+  }
+
+  .actions .icon-toggle {
+    padding-inline: 6px;
+  }
+}
+
+// A 320px, "Instalar" fica só para leitores de tela
+@media (max-width: 340px) {
+  .install-verb {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+}
+
+// Em telas baixas (ou com muito zoom) a barra fixa tomaria espaço demais
+@media (max-height: 500px) {
+  .topbar {
+    position: static;
+  }
+
+  .topbar * {
+    scroll-margin-top: 0;
+  }
+}

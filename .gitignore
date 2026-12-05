@@ -1,0 +1,20 @@
+node_modules/
+dist/
+.angular/
+.env
+
+# Virtual Software Company
+.env.*
+!.env.example
+.claude/settings.local.json
+.ai/state/.lock
+.ai/state/*.tmp
+*.antes-svc
+
+# Ferramentas locais, documentação interna e relatórios de cobertura
+.ai/
+.claude/
+CLAUDE.md
+coverage/
+.vercel/
+*.log

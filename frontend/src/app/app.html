@@ -1,0 +1,154 @@
+<a
+  class="skip-link"
+  href="#conteudo"
+  [attr.inert]="searchOpen() ? '' : null"
+  (click)="skipToContent($event, content)"
+>
+  Pular para o conteúdo
+</a>
+
+<header #topbar class="topbar" [attr.inert]="searchOpen() ? '' : null">
+  <div class="topbar__inner">
+    <a routerLink="/" class="brand" aria-label="SolScope, início">
+      <img src="favicon.svg" alt="" width="26" height="26" />
+      SolScope
+    </a>
+
+    <button type="button" class="search-trigger" (click)="searchOpen.set(true)">
+      <svg
+        width="15"
+        height="15"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        aria-hidden="true"
+      >
+        <circle cx="11" cy="11" r="7" />
+        <path d="m20 20-3.5-3.5" />
+      </svg>
+      <span class="search-trigger__label">Buscar endereço ou transação</span>
+      <span class="kbd">Ctrl K</span>
+    </button>
+
+    <div class="actions">
+      @if (!network.stale() && network.liveSlot(); as slot) {
+        <span class="live mono" title="Slot atual da rede"
+          ><span class="pulse"></span>{{ slot.toLocaleString('pt-BR') }}</span
+        >
+      }
+
+      <div class="segmented" role="group" aria-label="Rede">
+        @for (option of options; track option.value) {
+          <button
+            type="button"
+            [class.active]="clusters.current() === option.value"
+            [attr.aria-pressed]="clusters.current() === option.value"
+            (click)="selectCluster(option.value)"
+          >
+            {{ option.label }}
+          </button>
+        }
+      </div>
+
+      <button
+        type="button"
+        class="btn icon-toggle motion-toggle"
+        aria-label="Pausar animações"
+        [attr.aria-pressed]="motion.paused()"
+        [title]="
+          motion.paused()
+            ? 'Retomar animações e atualização ao vivo'
+            : 'Pausar animações e atualização ao vivo'
+        "
+        (click)="motion.toggle()"
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          @if (motion.paused()) {
+            <path d="M8 5v14l11-7Z" />
+          } @else {
+            <path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" />
+          }
+        </svg>
+      </button>
+
+      <button
+        type="button"
+        class="btn icon-toggle theme-toggle"
+        [attr.aria-label]="theme.current() === 'dark' ? 'Usar tema claro' : 'Usar tema escuro'"
+        [title]="theme.current() === 'dark' ? 'Usar tema claro' : 'Usar tema escuro'"
+        (click)="theme.toggle()"
+      >
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          @if (theme.current() === 'dark') {
+            <circle cx="12" cy="12" r="4" />
+            <path
+              d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M19 5l-1.5 1.5M6.5 17.5 5 19"
+            />
+          } @else {
+            <path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z" />
+          }
+        </svg>
+      </button>
+
+      @if (wallet.address(); as address) {
+        <a class="btn wallet mono" [routerLink]="['/conta', address]">
+          <app-identicon [value]="address" [size]="20" />
+          {{ address | shorten: 4 }}
+        </a>
+        <button type="button" class="btn" (click)="disconnect()">Sair</button>
+      } @else if (wallet.installed) {
+        <button
+          type="button"
+          class="btn btn--primary"
+          [attr.aria-disabled]="wallet.connecting() || null"
+          (click)="connect()"
+        >
+          {{ wallet.connecting() ? 'Conectando…' : 'Conectar carteira' }}
+        </button>
+      } @else {
+        <a class="btn" href="https://phantom.com/download" target="_blank" rel="noopener"
+          ><span><span class="install-verb">Instalar&ngsp;</span>Phantom</span></a
+        >
+      }
+    </div>
+  </div>
+</header>
+
+@if (wallet.error(); as error) {
+  <div class="wallet-error">
+    <div class="notice" role="alert">
+      <span>{{ error }}</span>
+      <button type="button" class="btn" (click)="dismissWalletError()">Fechar</button>
+    </div>
+  </div>
+}
+
+<main #content id="conteudo" tabindex="-1" [attr.inert]="searchOpen() ? '' : null">
+  <app-cold-start />
+  <router-outlet />
+</main>
+
+<footer class="footer" [attr.inert]="searchOpen() ? '' : null">
+  <div class="footer__inner">
+    <span class="muted">Explorador somente leitura da rede Solana. Projeto de portfólio.</span>
+    <span class="muted mono">Angular · TypeScript · Express</span>
+  </div>
+</footer>
+
+<p class="sr-only" role="status">{{ announcement() }}</p>
+
+@if (searchOpen()) {
+  <app-search-dialog (closed)="searchOpen.set(false)" />
+}

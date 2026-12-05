@@ -1,0 +1,22 @@
+{
+  "name": "solscope-e2e",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "playwright test --project=e2e",
+    "capturas": "playwright test --project=capturas",
+    "typecheck": "tsc -p tsconfig.json",
+    "api": "tsx server/fake-api.ts"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.0",
+    "@playwright/test": "^1.65.0",
+    "@types/node": "^22.20.7",
+    "tsx": "^4.23.15",
+    "typescript": "~5.9"
+  }
+}
