@@ -33,7 +33,7 @@
     "@angular/cli": "^22.2.6",
     "@angular/compiler-cli": "^22.2.0",
     "@eslint/js": "^10.0.1",
-    "@vitest/coverage-v8": "^4.1.12",
+    "@vitest/coverage-v8": "^5.1.2",
     "angular-eslint": "^22.8.0",
     "eslint": "^10.16.0",
     "globals": "^17.15.0",
